@@ -1,0 +1,168 @@
+HITSTER PARTY (app-versie)
+
+Lokaal starten:
+  npm install
+  npm start
+  Host: http://127.0.0.1:3000   (niet localhost, niet het netwerk-IP)
+  Spelers: http://<ip-van-de-host>:3000 op hun telefoon
+
+Spelmodi (kies in de lobby):
+  Individueel  Iedereen speelt voor zichzelf met een eigen tijdlijn.
+  Teams        Twee teams (Roze en Cyaan) delen een tijdlijn en fiches.
+               De teams zijn om de beurt aan zet; binnen een team wisselt de
+               speler aan zet. Het andere team kan met 1 fiche inbreken:
+               kloppen zij en niet het team aan zet, dan komt de kaart in
+               hun tijdlijn. De host kan spelers van team wisselen of de
+               teams willekeurig verdelen.
+               Het team dat niet aan zet is ziet altijd de tijdlijn van het
+               andere team, met hun plek (📍) en bij inbreken de plek van de
+               inbreker (⚡). De host ziet de tijdlijnen van beide teams.
+               Bij het onthullen verschijnt de kaart als vierkante kaart op het
+               hostscherm en op alle telefoons.
+  Winnaar bij  5/7/10/15/20 kaarten, of geen limiet.
+
+Titel & artiest raden (aan/uit in de lobby):
+  Spelers kunnen titel en artiest invullen. Na de uitslag keurt de host elke
+  gok goed of af (typfouten dus geen probleem; de pagina geeft een hint).
+  Goedgekeurd = +1 fiche (maximaal 5).
+
+Exact jaartal raden (aan/uit in de lobby):
+  De speler aan zet (of in de individuele modus iedereen) kan het exacte jaartal
+  invullen. Het spel controleert dit zelf; de host hoeft niets te doen.
+  Goed = +1 fiche. In de individuele modus geldt daarnaast de bestaande bonus:
+  wie het exacte jaartal heeft wint de kaart en krijgt extra punten.
+  Je kunt titel & artiest en jaartal los van elkaar aan- of uitzetten.
+
+Automatisch onthullen (aan/uit in de lobby, standaard aan):
+  Zodra alle acties zijn gedaan wordt de kaart na ongeveer 2 seconden vanzelf
+  onthuld, zonder dat de host hoeft te tikken. De muziek stopt dan ook vanzelf.
+  Individueel: alle verbonden spelers hebben ingediend. Teams: het team aan zet
+  heeft geplaatst en de tegenstander heeft ingebroken of gepast (heeft die geen
+  fiches, dan is het meteen klaar). De host kan altijd nog zelf eerder onthullen.
+  Als iemand wegvalt wordt er niet vanzelf onthuld; de host tikt dan zelf.
+
+Fiches:
+  Je begint met 2 fiches (in teams: het team). Je verdient er 1 met een goed
+  jaartal of met een goede titel & artiest (maximaal 5). Met 3 fiches kun je een
+  ander nummer laten kiezen; dat kost die 3 fiches. Dat kan alleen voordat je
+  je keuze hebt ingediend. In teams kan alleen de speler aan zet dit doen, en
+  die blijft daarna aan zet. De host zoekt het nieuwe nummer automatisch.
+
+Hitster-categorieën (zelfde opzet als de familiequiz):
+  De categorieën komen uit data/Hitster-bibliotheek.xlsx, dezelfde bibliotheek als
+  in de familiequiz. Elk tabblad "Hitster - <categorie>" is een categorie
+  (Original, 100% NL, Guilty Pleasures ... en Battle in drie tijdvakken).
+  Uitleg en Bronnen worden overgeslagen; uit Bronnen komt per tabblad de link naar
+  de officiële HITSTER-playlist op Spotify.
+  Kolommen: Titel, Artiest, Jaar, Startkaart (Ja = mag beginkaart zijn),
+  Jaar check (Ja = jaartal controleren via Spotify), Bron, Audio (optioneel:
+  Spotify-tracklink of link naar een eigen audiobestand).
+  De host kan in de lobby een andere Excel uploaden of opnieuw laden; een aangepast
+  bestand in data/ wordt vanzelf opnieuw ingelezen.
+
+  Welk nummer wordt er gespeeld?
+  1. Spotify verbonden: een willekeurig nummer uit de officiële HITSTER-playlist
+     van die categorie (link uit Bronnen, anders automatisch gezocht).
+  2. Lukt dat niet: een nummer uit de Excel, opgezocht op Spotify.
+  3. Geen Spotify: hetzelfde Excel-nummer als iTunes-preview (of eigen Audio).
+  Het jaartal komt uit de Excel. Staat Jaar check op Ja, dan zoekt de app de
+  eerste uitgave op en neemt alleen een vroeger jaar over (remasters!).
+  Startkaarten: eerst nummers met Startkaart = Ja, dan nummers zonder Jaar check,
+  dan de rest. Nummers worden binnen een spel niet herhaald.
+
+  Let op (Spotify-regels sinds 2026): een playlist die niet van jou is kan de app
+  niet uitlezen, wel afspelen. Daarom start de app de HITSTER-playlist even
+  zonder geluid op een willekeurige plek om te zien welk nummer daar staat.
+  Render (gratis): een Excel die je in de lobby uploadt, is na een herstart weg.
+  Zet wijzigingen daarom in data/ in je GitHub-repo.
+
+Nieuw in V1.3 (tv-scherm, zoals de muziekronde van de familiequiz):
+  - Apart tv-scherm: open op de tv (of de laptop aan de tv) het adres /tv?pin=1234
+    (of /tv en vul daar de PIN in). De tv laat alleen het spel zien; de bediening en
+    Spotify blijven op je laptop of telefoon. In de lobby staat de link en de knop
+    "Tv-scherm openen", en je ziet of de tv verbonden is. Dubbelklik op de tv =
+    volledig scherm. De tv krijgt het nummer pas na de onthulling.
+  - Dichte kaarten: een ingediende kaart ligt dicht (achterkant boven) rechts in de
+    rij. Als iedereen klaar is, schuift hij na 2 seconden naar de gekozen plek
+    (⚡ = de kaart van het team dat inbreekt). Bij het onthullen draaien de kaarten
+    één voor één om: goed blijft liggen met een groene gloed, fout valt van tafel.
+    Een gelukte inbraak vliegt naar de tijdlijn van het team dat inbrak.
+  - Vaste kaartmaat per ronde (op basis van het doel en het aantal rijen): de
+    tijdlijnen krimpen of groeien niet tijdens het spel.
+  - Elke rij begint met de kleur van het team of de speler, de naam, "6 / 10 kaarten"
+    en de fiches. Offline staat er grijs bij.
+  - Bovenaan in één regel de vraag, of na het onthullen: titel · artiest · jaartal,
+    met daaronder wat er gebeurde.
+  - Sneltoetsen op de laptop (hostscherm): Spatie = volgende stap (nummer starten,
+    onthullen of afspelen), M = muziek stop, ← = laatste stap ongedaan maken.
+    Spatie gaat niet door naar het volgende nummer zolang er nog titels te
+    beoordelen zijn.
+  - Meldingen (ander nummer, spieken, ongedaan maken) komen ook op het tv-scherm.
+  - Kamercode: elk spel krijgt een willekeurige code van 4 cijfers. Die vullen de
+    tv en de spelers in. De tv onthoudt de code van het laatste spel; bij een nieuw
+    spel vul je de nieuwe code één keer in.
+  - Startmenu: drie knoppen, Host, Speler en 📺 Tv-scherm.
+  - Een link met ?pin=1234 vult de kamercode bij spelers alvast in.
+
+Nieuw in V1.2 (betrouwbaarheid):
+  - Ongedaan maken: de host kan de laatste stap terugdraaien (nieuw nummer,
+    onthulling of titelbeoordeling), tot 15 stappen terug. Iedereen ziet een melding.
+  - Jaartal aanpassen: klopt een jaartal niet (remaster in de lijst), dan past de
+    host het aan bij de uitslag en rekent het spel de ronde opnieuw uit.
+  - De host ziet op wie hij wacht, ook wie offline is.
+  - Gebruikte nummers worden ook op Spotify-ID bijgehouden (geen dubbele nummers
+    met een andere schrijfwijze).
+  - HITSTER-playlist: maximaal 15 seconden proberen; werkt hij twee keer achter
+    elkaar niet, dan komen de nummers die avond meteen uit de Excel.
+  - Onder de bron staat hoeveel nummers in de categorie al gebruikt zijn en hoeveel
+    er nog over zijn.
+  - Excel-controle: rijen zonder geldig jaartal, zonder titel/artiest of dubbel
+    worden overgeslagen en met rijnummer gemeld in de lobby.
+  - Telefoons: grotere knoppen, grotere fiches, groene bevestiging (en een korte
+    tril) zodra je keuze binnen is.
+  - Tv bij individueel spelen: de tijdlijn van elke speler, met wie al heeft ingediend.
+  - Automatische tests voor de spelregels: npm test (13 tests, geen internet nodig).
+  - Vaste versies van express en socket.io in package.json.
+
+Meldingen (zonder geluid):
+  - Zet iemand 3 fiches in voor een ander nummer, dan krijgt iedereen (hostscherm
+    en alle telefoons) een melding.
+  - Spiekmelding (aan/uit in de lobby): gaat een speler tijdens een ronde uit de
+    app, dan verschijnt "👀 <naam> verlaat de app… spieken?" op het hostscherm, en
+    bij terugkomst hoe lang hij weg was. In de stand staat 👀 bij die speler.
+    Spelers zien in de wachtruimte dat de spiekmelding aanstaat.
+
+Schermgrootte:
+  - Telefoon en tablet: kaarten en knoppen passen zich aan (tablet: grotere kaarten).
+  - Groot scherm (laptop aan de tv, vanaf 1000 pixels breed): de host krijgt twee
+    kolommen (links bediening en stand, rechts de uitslagkaart en de tijdlijnen) en
+    alles schaalt mee met het scherm. Past het niet in de hoogte, dan wordt het iets
+    kleiner, zodat niemand hoeft te scrollen. Tip: zet de browser op volledig scherm (F11).
+
+Sessieherstel:
+  Wie de pagina ververst of even geen verbinding heeft, komt terug waar hij was
+  (ook de host). Via "Spel verlaten" / "Spel afsluiten" ruim je de sessie op.
+
+Terugkomen na wegklikken:
+  - Verversen, scherm weer aan, internet terug: de pagina sluit meteen weer aan.
+  - Tabblad dicht en later opnieuw geopend: de speler komt terug (de sessie
+    wordt ook in de browser zelf bewaard).
+  - Op een ander apparaat of in de geïnstalleerde app: vul dezelfde naam en PIN
+    in. Zit die naam nog als "verbonden" in het spel, dan vraagt de pagina of jij
+    het bent en neem je de plek over (ook na het einde van het spel).
+  - Spelers die uit de lobby wegvallen blijven 10 minuten staan (als "weg").
+    De host kan spelers met het kruisje uit de lobby halen.
+
+Online zetten via Render:
+  1. Zet de INHOUD van deze map (server.js, hitster-library.js, package.json,
+     render.yaml, public/, data/)
+     in de root van je GitHub-repo. Dus niet de map "hitster" zelf.
+  2. Render > New > Web Service > kies je repo.
+     Build command: npm install   Start command: npm start   Instance type: Free
+     (of: New > Blueprint, dan leest Render render.yaml)
+  3. Spotify: de Client ID staat in public/index.html. Zet de Redirect-URI uit de
+     lobby in je Spotify-app en voeg elke host toe onder User Management (max. 5).
+
+Gratis Render: de server gaat na 15 min zonder verkeer slapen en start daarna
+in ongeveer een minuut weer op. Kamers staan in het geheugen en zijn weg bij een
+herstart; spelers komen dan terug in het menu.

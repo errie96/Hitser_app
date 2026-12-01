@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hitster · tv</title>
+  <meta name="theme-color" content="#050508">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,500;0,600;0,700;0,800;0,900;1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/board.css">
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    :root {
+      --bg: #050508; --accent-pink: #ff2e93; --accent-purple: #8b5cf6; --accent-cyan: #22d3ee;
+      --accent-green: #22e08a; --accent-gold: #ffd23f; --text: #fff; --text-dim: #9a9ab5;
+    }
+    /* Alles schaalt met de breedte van het scherm: van laptop tot 4K-tv */
+    html { font-size: clamp(14px, 1.05vw, 34px); }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Poppins', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    html, body { height: 100%; overflow: hidden; }
+    body {
+      color: var(--text);
+      background:
+        radial-gradient(circle at 12% 8%, rgba(255, 46, 147, 0.22) 0%, transparent 38%),
+        radial-gradient(circle at 92% 30%, rgba(139, 92, 246, 0.22) 0%, transparent 42%),
+        radial-gradient(circle at 20% 95%, rgba(34, 211, 238, 0.16) 0%, transparent 40%),
+        var(--bg);
+      cursor: default;
+    }
+    .hidden { display: none !important; }
+    .logo { font-weight: 900; letter-spacing: 0.15em; line-height: 1; }
+    .logo span { text-shadow: 0 0 0.5em currentColor; }
+    .logo span:nth-child(1) { color: #ff2e93; } .logo span:nth-child(2) { color: #ff7a18; }
+    .logo span:nth-child(3) { color: #ffd23f; } .logo span:nth-child(4) { color: #22e08a; }
+    .logo span:nth-child(5) { color: #22d3ee; } .logo span:nth-child(6) { color: #8b5cf6; }
+    .logo span:nth-child(7) { color: #ff2e93; }
+
+    .screen { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 2.2vh 2.4vw; }
+
+    /* ---------- Kies kamer ---------- */
+    #s-connect { align-items: center; justify-content: center; gap: 3vh; text-align: center; }
+    #s-connect .logo { font-size: 5rem; }
+    #s-connect p { color: var(--text-dim); font-size: 1.2rem; }
+    #pin-input {
+      font-size: 3rem; font-weight: 900; letter-spacing: 0.3em; text-align: center; width: 9ch; padding: 0.3em 0.4em;
+      border-radius: 0.4em; border: 2px solid #26263a; background: #0c0c14; color: var(--accent-cyan); outline: none;
+    }
+    #pin-input:focus { border-color: var(--accent-cyan); box-shadow: 0 0 1.4rem rgba(34, 211, 238, 0.4); }
+    .tv-btn {
+      font-size: 1.3rem; font-weight: 800; padding: 0.7em 2em; border: 0; border-radius: 0.8em; cursor: pointer; color: #fff;
+      background: linear-gradient(135deg, var(--accent-pink), var(--accent-purple));
+    }
+    #connect-err { color: #ff8fa3; font-weight: 700; min-height: 1.5em; }
+
+    /* ---------- Lobby ---------- */
+    #s-lobby { align-items: center; justify-content: center; text-align: center; gap: 2.5vh; }
+    #s-lobby .logo { font-size: 5.5rem; }
+    .lobby-how { font-size: 1.6rem; color: var(--text-dim); font-weight: 600; }
+    .lobby-how strong { color: #fff; }
+    .big-pin {
+      font-size: 9rem; font-weight: 900; letter-spacing: 0.25em; line-height: 1; padding-left: 0.25em;
+      color: var(--accent-cyan); text-shadow: 0 0 0.35em rgba(34, 211, 238, 0.65);
+    }
+    .lobby-groups { display: flex; gap: 2vw; flex-wrap: wrap; justify-content: center; max-width: 90vw; }
+    .lobby-group { --tc: #8b5cf6; border: 2px solid var(--tc); border-radius: 1rem; padding: 1rem 1.4rem; min-width: 22vw; background: rgba(255,255,255,0.03); }
+    .lobby-group h3 { color: var(--tc); font-size: 1.4rem; margin-bottom: 0.6rem; }
+    .chips { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center; }
+    .chip { font-size: 1.2rem; font-weight: 700; padding: 0.35em 0.9em; border-radius: 2em; background: #14141f; border: 1px solid #2c2c44; animation: chipIn 0.4s ease both; }
+    .chip.off { opacity: 0.45; }
+    @keyframes chipIn { from { transform: scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
+    .lobby-wait { color: var(--text-dim); font-size: 1.2rem; }
+
+    /* ---------- Spel ---------- */
+    #s-game { gap: 1.6vh; }
+    .topbar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 2vw; }
+    .topbar .logo { font-size: 2.2rem; }
+    #tv-head .hb-head-title { font-size: 2.1rem; }
+    #tv-head .hb-head-sub { font-size: 1.15rem; }
+    .pin-pill {
+      display: flex; flex-direction: column; align-items: flex-end; gap: 0.1rem; padding: 0.5rem 1rem; border-radius: 1rem;
+      background: rgba(34, 211, 238, 0.1); border: 1px solid rgba(34, 211, 238, 0.5); color: #bdf6ff; font-weight: 700; font-size: 0.85rem;
+    }
+    .pin-pill strong { color: var(--accent-cyan); font-size: 1.7rem; font-weight: 900; letter-spacing: 0.15em; line-height: 1; text-shadow: 0 0 0.5em rgba(34, 211, 238, 0.6); }
+    .pin-pill .url { color: var(--text-dim); font-weight: 600; }
+    #tv-board { flex: 1 1 auto; min-height: 0; justify-content: center; }
+    #tv-board .hb-row { padding: 1vh 1vw; border-radius: 1rem; }
+    #tv-board .hb-av { width: 2.8rem; height: 2.8rem; font-size: 1.05rem; }
+    #tv-board .hb-name { font-size: 1.25rem; }
+    #tv-board .hb-sub { font-size: 0.8rem; }
+    #tv-board .hb-count { font-size: 0.85rem; }
+    #tv-board .hb-count b { font-size: 1.15rem; }
+    #tv-board .hb-tokens { font-size: 0.85rem; }
+    #tv-board { gap: 1.4vh; }
+    .statusline { text-align: center; color: var(--accent-gold); font-weight: 700; font-size: 1rem; min-height: 1.4em; }
+
+    /* Winnaar */
+    #winner {
+      position: absolute; inset: 0; display: grid; place-items: center; z-index: 50; pointer-events: none;
+      background: radial-gradient(circle, rgba(5,5,8,0.55), rgba(5,5,8,0.9));
+      animation: fadeIn 0.6s ease both;
+    }
+    #winner div { font-size: 6rem; font-weight: 900; text-align: center; color: var(--accent-gold); text-shadow: 0 0 0.4em rgba(255, 210, 63, 0.7); animation: pop 0.8s cubic-bezier(.2, 1.4, .4, 1) both; padding: 0 4vw; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes pop { from { transform: scale(0.4); opacity: 0; } to { transform: none; opacity: 1; } }
+
+    /* Meldingen (zonder geluid) */
+    .toasts { position: fixed; z-index: 60; left: 50%; transform: translateX(-50%); top: 2vh; width: min(70vw, 60rem); display: flex; flex-direction: column; gap: 1vh; pointer-events: none; }
+    .toast {
+      --tc: var(--accent-gold); background: #0b0b14; border: 3px solid var(--tc); border-radius: 1rem;
+      padding: 1rem 1.6rem; font-weight: 800; font-size: 1.5rem; text-align: center; color: #fff;
+      box-shadow: 0 0 1.6rem var(--tc), 0 1rem 2.5rem rgba(0,0,0,0.6); animation: toastIn 0.35s cubic-bezier(.2, 1.3, .4, 1);
+    }
+    .toast.spiek { --tc: var(--accent-pink); } .toast.undo { --tc: var(--accent-cyan); }
+    .toast.out { opacity: 0; transform: translateY(-8px); transition: all 0.4s ease; }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(-14px) scale(0.95); } to { opacity: 1; transform: none; } }
+
+    .conn { position: fixed; bottom: 1.5vh; left: 50%; transform: translateX(-50%); background: #3a0d18; border: 1px solid #ff4d6d; color: #ffc2cf; padding: 0.4rem 1.2rem; border-radius: 2rem; font-weight: 700; font-size: 0.9rem; z-index: 70; }
+  </style>
+</head>
+<body>
+  <!-- PIN invullen -->
+  <section id="s-connect" class="screen hidden">
+    <h1 class="logo" aria-label="Hitster"><span>H</span><span>I</span><span>T</span><span>S</span><span>T</span><span>E</span><span>R</span></h1>
+    <p>Tv-scherm · vul de kamercode van het spel in</p>
+    <input id="pin-input" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="----">
+    <button class="tv-btn" onclick="connectPin()">Toon het spel</button>
+    <div id="connect-err"></div>
+  </section>
+
+  <!-- Wachtruimte -->
+  <section id="s-lobby" class="screen hidden">
+    <h1 class="logo" aria-label="Hitster"><span>H</span><span>I</span><span>T</span><span>S</span><span>T</span><span>E</span><span>R</span></h1>
+    <div class="lobby-how">Ga op je telefoon naar <strong class="host-url"></strong> en vul deze kamercode in:</div>
+    <div class="big-pin" id="lobby-pin">----</div>
+    <div id="lobby-groups" class="lobby-groups"></div>
+    <div class="lobby-wait" id="lobby-wait">Wachten tot de host het spel start…</div>
+  </section>
+
+  <!-- Spel -->
+  <section id="s-game" class="screen hidden">
+    <div class="topbar">
+      <div class="logo" aria-label="Hitster"><span>H</span><span>I</span><span>T</span><span>S</span><span>T</span><span>E</span><span>R</span></div>
+      <div id="tv-head" class="hb-head"></div>
+      <div class="pin-pill">🔑 Kamercode <strong id="game-pin">----</strong><span class="url host-url"></span></div>
+    </div>
+    <div id="tv-board" class="hb-board"></div>
+    <div id="tv-status" class="statusline"></div>
+    <div id="winner" class="hidden"><div id="winner-text"></div></div>
+  </section>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <div id="conn" class="conn hidden">Verbinding weg, opnieuw verbinden…</div>
+
+  <script src="/board.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const socket = io({ transports: ['websocket', 'polling'] });
+    const LS_PIN = 'hitster_tv_pin';
+    let pin = (new URLSearchParams(location.search).get('pin') || '').replace(/\D/g, '');
+    try { if (!pin) pin = localStorage.getItem(LS_PIN) || ''; } catch (e) {}
+    let tv = null;
+
+    function show(id) {
+      ['s-connect', 's-lobby', 's-game'].forEach(v => $(v).classList.toggle('hidden', v !== id));
+    }
+    document.querySelectorAll('.host-url').forEach(e => { e.textContent = location.host; });
+
+    function connectPin() {
+      const v = $('pin-input').value.replace(/\D/g, '');
+      if (v.length !== 4) { $('connect-err').textContent = 'De kamercode heeft 4 cijfers.'; return; }
+      pin = v;
+      $('connect-err').textContent = '';
+      watch();
+    }
+    $('pin-input').addEventListener('keydown', e => { if (e.key === 'Enter') connectPin(); });
+
+    function watch() {
+      if (!pin) { show('s-connect'); setTimeout(() => $('pin-input').focus(), 50); return; }
+      $('pin-input').value = pin;
+      socket.emit('watch_room', { pin });
+    }
+
+    socket.on('connect', () => { $('conn').classList.add('hidden'); watch(); });
+    socket.on('disconnect', () => $('conn').classList.remove('hidden'));
+
+    socket.on('tv_error', (msg) => {
+      try { localStorage.removeItem(LS_PIN); } catch (e) {}
+      if (tv) { tv = null; }
+      pin = '';
+      history.replaceState(null, '', '/tv');
+      show('s-connect');
+      $('connect-err').textContent = msg + (tv ? '' : ' Het spel is misschien afgesloten.');
+    });
+
+    socket.on('room_closed', () => { tv = null; pin = ''; show('s-connect'); $('connect-err').textContent = 'Het spel is afgesloten.'; });
+
+    socket.on('tv_state', (s) => {
+      tv = s;
+      try { localStorage.setItem(LS_PIN, s.pin); } catch (e) {}
+      if (new URLSearchParams(location.search).get('pin') !== s.pin) history.replaceState(null, '', '/tv?pin=' + s.pin);
+      if (s.state === 'LOBBY') renderLobby(s); else renderGame(s);
+    });
+
+    function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+
+    function renderLobby(s) {
+      show('s-lobby');
+      $('lobby-pin').textContent = s.pin;
+      const box = $('lobby-groups');
+      const groups = s.settings.mode === 'teams' && s.teams
+        ? s.teams.map(t => ({ name: `${t.name} (${t.members.length})`, color: t.color, people: t.members }))
+        : [{ name: `Spelers (${s.players.length})`, color: '#8b5cf6', people: s.players }];
+      const key = JSON.stringify(groups);
+      if (box.dataset.key !== key) {
+        box.dataset.key = key;
+        box.replaceChildren(...groups.map(g => {
+          const d = el('div', 'lobby-group'); d.style.setProperty('--tc', g.color);
+          const chips = el('div', 'chips');
+          g.people.forEach(p => chips.append(el('span', 'chip' + (p.connected ? '' : ' off'), p.name)));
+          if (!g.people.length) chips.append(el('span', 'lobby-wait', 'nog niemand'));
+          d.append(el('h3', '', g.name), chips);
+          return d;
+        }));
+      }
+      $('lobby-wait').textContent = s.hostConnected ? 'Wachten tot de host het spel start…' : 'De host is even weg…';
+    }
+
+    function boardHeight() {
+      // Alles wat niet het bord is (kop, statusregel, randen) gaat eraf
+      const top = document.querySelector('#s-game .topbar').getBoundingClientRect().height;
+      const status = $('tv-status').getBoundingClientRect().height;
+      return Math.max(200, window.innerHeight - top - status - window.innerHeight * 0.1);
+    }
+
+    function renderGame(s) {
+      show('s-game');
+      $('game-pin').textContent = s.pin;
+      HitsterBoard.renderHead($('tv-head'), s);
+      HitsterBoard.render($('tv-board'), s.board, { height: boardHeight, max: window.innerHeight * 0.24, nameMax: window.innerWidth * 0.16 });
+
+      // Op wie wachten we nog
+      let line = '';
+      if (!s.hostConnected) line = '⏳ De host is even weg…';
+      else if (s.board.status === 'open' && !s.swap && s.status && s.status.waiting && s.status.waiting.length && !s.board.allIn) {
+        const pre = s.settings.mode === 'teams' && s.tr && s.tr.submitted ? 'Mag inbreken' : 'Wachten op';
+        line = `⏳ ${pre}: ${s.status.waiting.map(w => w.name + (w.connected ? '' : ' (offline)')).join(', ')}`;
+      }
+      $('tv-status').textContent = line;
+
+      const w = $('winner');
+      if (s.winner) {
+        $('winner-text').textContent = '🏆 ' + s.winner.names.join(' & ') + (s.winner.names.length > 1 ? ' winnen!' : ' wint!');
+        if (w.classList.contains('hidden')) setTimeout(() => { if (tv && tv.winner) w.classList.remove('hidden'); }, 4500); // eerst de laatste kaart laten omdraaien
+      } else {
+        w.classList.add('hidden');
+      }
+    }
+
+    // Meldingen zonder geluid: ander nummer, spieken, ongedaan maken
+    function toast(text, kind, ms) {
+      const box = $('toasts');
+      const e = el('div', 'toast ' + (kind || ''), text);
+      box.append(e);
+      while (box.children.length > 3) box.firstChild.remove();
+      setTimeout(() => { e.classList.add('out'); setTimeout(() => e.remove(), 450); }, ms || 6000);
+    }
+    socket.on('announce', (m) => {
+      if (!m || !m.text) return;
+      const kind = m.kind === 'swap' ? 'swap' : String(m.kind).startsWith('spiek') ? 'spiek' : m.kind === 'undo' ? 'undo' : '';
+      toast(m.text, kind, m.kind === 'swap' ? 7000 : 6000);
+    });
+
+    // Scherm aan laten (geen screensaver op de tv-laptop)
+    let wakeLock = null;
+    async function keepAwake() {
+      try { if ('wakeLock' in navigator && document.visibilityState === 'visible') wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+    }
+    document.addEventListener('visibilitychange', keepAwake);
+    keepAwake();
+    // Dubbelklik = volledig scherm
+    document.addEventListener('dblclick', () => { try { if (!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); } catch (e) {} });
+
+    if (!pin) show('s-connect');
+  </script>
+</body>
+</html>

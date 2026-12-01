@@ -1,0 +1,105 @@
+/* =====================================================================
+   Hitster-bord: tijdlijnen met dichte kaarten (hostscherm en tv-scherm)
+   De kaartmaat komt uit board.js (--hc), vast per ronde.
+   ===================================================================== */
+.hb-board { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+
+.hb-row {
+  --tc: #8b5cf6;
+  display: grid; grid-template-columns: var(--hname, 150px) minmax(0, 1fr); align-items: center; gap: 12px;
+  padding: 8px 10px; border-radius: 16px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.07); border-left: 4px solid var(--tc);
+  transition: box-shadow 0.3s ease, opacity 0.3s ease;
+}
+.hb-row.on { box-shadow: 0 0 0 1px var(--tc), 0 0 22px color-mix(in srgb, var(--tc) 45%, transparent); }
+.hb-row.off { opacity: 0.55; }
+.hb-stacked .hb-row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+
+.hb-who { display: flex; align-items: center; gap: 10px; min-width: 0; text-align: left; }
+.hb-av {
+  flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%;
+  display: grid; place-items: center; font-weight: 900; font-size: 0.95rem; color: #0b0b14;
+  background: var(--tc); box-shadow: 0 0 14px color-mix(in srgb, var(--tc) 60%, transparent);
+}
+.hb-txt { min-width: 0; }
+.hb-name { font-weight: 800; font-size: 1rem; color: var(--tc); line-height: 1.15; overflow-wrap: anywhere; }
+.hb-sub { font-size: 0.72rem; color: var(--text-dim, #9a9ab5); font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.hb-count { font-size: 0.78rem; color: var(--text-dim, #9a9ab5); font-weight: 600; margin-top: 2px; }
+.hb-count b { color: #fff; font-weight: 900; font-size: 0.95rem; }
+.hb-tokens { font-size: 0.75rem; color: var(--accent-gold, #ffd23f); font-weight: 700; }
+.hb-off { color: #ff8fa3; }
+
+.hb-cards { padding: calc(var(--hc, 90px) * 0.13) 4px calc(var(--hc, 90px) * 0.05); display: flex; align-items: center; gap: max(4px, calc(var(--hc, 90px) * 0.08)); min-height: var(--hc, 90px); min-width: 0; }
+
+/* ---------- Kaarten ---------- */
+.hb-slot { --pc: #8b5cf6; position: relative; flex: 0 0 auto; width: var(--hc, 90px); height: var(--hc, 90px); perspective: 900px;
+  transition: width 0.5s ease, margin 0.5s ease, opacity 0.4s ease; }
+.hb-card { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 0.8s cubic-bezier(.3, 1.3, .5, 1); }
+.hb-face {
+  position: absolute; inset: 0; overflow: hidden;
+  border-radius: calc(var(--hc, 90px) * 0.1);
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center;
+  padding: calc(var(--hc, 90px) * 0.07) calc(var(--hc, 90px) * 0.06);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+.hb-front { --c1: #8b5cf6; --c2: #3b82f6; --fg: #fff; background: linear-gradient(145deg, var(--c1), var(--c2)); color: var(--fg); }
+/* Plaat-motief in de hoek, zoals op de echte kaarten */
+.hb-front::before {
+  content: ''; position: absolute; width: 120%; height: 120%; right: -55%; bottom: -55%; border-radius: 50%; pointer-events: none;
+  background: repeating-radial-gradient(circle, rgba(255,255,255,0.16) 0 1px, transparent 1px 5px);
+}
+.hb-artist, .hb-year, .hb-title { position: relative; width: 100%; overflow: hidden; }
+.hb-artist { font-weight: 800; text-transform: uppercase; font-size: calc(var(--hc, 90px) * 0.085); letter-spacing: 0.3px; line-height: 1.15; max-height: 2.3em; }
+.hb-year { font-weight: 900; font-size: calc(var(--hc, 90px) * 0.3); line-height: 1; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.25); }
+.hb-title { font-weight: 600; font-style: italic; font-size: calc(var(--hc, 90px) * 0.09); line-height: 1.15; max-height: 2.3em; }
+
+/* Achterkant: zwarte kaart met een plaatje, rand in de kleur van wie hem legde */
+.hb-back {
+  background: radial-gradient(circle at 50% 40%, #1c1c2e, #05050a);
+  border: calc(var(--hc, 90px) * 0.035) solid var(--pc); justify-content: center;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5), 0 0 calc(var(--hc, 90px) * 0.18) color-mix(in srgb, var(--pc) 55%, transparent);
+}
+.hb-disc {
+  width: 68%; height: 68%; border-radius: 50%; display: grid; place-items: center;
+  background: repeating-radial-gradient(circle, #151515 0 2px, #222 2px 4px);
+}
+.hb-label {
+  width: 40%; height: 40%; border-radius: 50%; display: grid; place-items: center;
+  background: linear-gradient(135deg, #ff2e93, #ff7a18); color: #fff; font-weight: 900;
+  font-size: calc(var(--hc, 90px) * 0.08); letter-spacing: 0.5px;
+}
+.hb-badge {
+  position: absolute; top: calc(var(--hc, 90px) * -0.12); right: calc(var(--hc, 90px) * -0.1); z-index: 2;
+  min-width: calc(var(--hc, 90px) * 0.3); height: calc(var(--hc, 90px) * 0.3); border-radius: 50%;
+  display: grid; place-items: center; font-size: calc(var(--hc, 90px) * 0.17);
+  background: #0b0b14; border: 2px solid var(--pc); box-shadow: 0 0 10px var(--pc);
+}
+
+/* Dicht: de kaart ligt omgedraaid */
+.hb-slot.pending .hb-card { transform: rotateY(180deg); }
+.hb-slot.pending .hb-back { transform: rotateY(180deg); }
+.hb-slot.pending.flipped .hb-card { transform: rotateY(0deg); }
+.hb-slot.parked { margin-left: auto; }
+.hb-slot.drop-in { animation: hbDrop 0.55s cubic-bezier(.2, 1.5, .4, 1) both; }
+@keyframes hbDrop { from { transform: translateY(-60%) scale(0.7); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Uitslag: goed blijft liggen met een groene gloed, fout valt van tafel */
+.hb-slot.good .hb-face { box-shadow: 0 0 0 calc(var(--hc, 90px) * 0.04) #22e08a, 0 0 calc(var(--hc, 90px) * 0.25) rgba(34, 224, 138, 0.8); }
+.hb-slot.bad .hb-face { box-shadow: 0 0 0 calc(var(--hc, 90px) * 0.04) #ff4d6d; filter: saturate(0.5); }
+.hb-slot.bad.gone { width: 0; margin-left: calc(var(--hc, 90px) * -0.08); opacity: 0; }
+.hb-slot.bad.gone .hb-card { transition: transform 0.6s ease-in; transform: translateY(50vh) rotate(18deg); }
+.hb-slot.won .hb-face { box-shadow: 0 0 0 calc(var(--hc, 90px) * 0.035) #22e08a, 0 0 calc(var(--hc, 90px) * 0.2) rgba(34, 224, 138, 0.6); }
+
+/* ---------- Kop: vraag of uitslag, in één regel ---------- */
+.hb-head { text-align: center; display: flex; flex-direction: column; gap: 4px; }
+.hb-head-title { font-weight: 900; font-size: 1.35rem; line-height: 1.2; }
+.hb-head-sub { font-weight: 600; font-size: 0.92rem; color: var(--text-dim, #9a9ab5); line-height: 1.35; min-height: 1.35em; }
+.hb-head.reveal .hb-head-title { color: #fff; text-shadow: 0 0 18px rgba(255, 46, 147, 0.55); }
+.hb-head.win .hb-head-title { color: var(--accent-gold, #ffd23f); text-shadow: 0 0 22px rgba(255, 210, 63, 0.6); }
+
+@media (prefers-reduced-motion: reduce) {
+  .hb-card, .hb-slot { transition: none; }
+  .hb-slot.drop-in { animation: none; }
+}
