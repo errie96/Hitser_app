@@ -102,7 +102,14 @@ Nieuw in V1.3 (tv-scherm, zoals de muziekronde van de familiequiz):
     tv en de spelers in. De tv onthoudt de code van het laatste spel; bij een nieuw
     spel vul je de nieuwe code één keer in.
   - Startmenu: drie knoppen, Host, Speler en 📺 Tv-scherm.
-  - Een link met ?pin=1234 vult de kamercode bij spelers alvast in.
+  - QR-code om mee te doen: staat in de lobby op het hostscherm en het tv-scherm,
+    en tijdens het spel klein naast de kamercode op de tv. Op het hostscherm tik je
+    tijdens het spel op de kamercode voor een grote QR-code (handig voor wie later
+    komt of is weggevallen). Scannen opent de app met de kamercode al ingevuld; je
+    typt alleen nog je naam. De QR-code wordt in de app zelf gemaakt (public/qr.js),
+    dus het werkt ook zonder internet op je thuisserver. Hij gebruikt het adres
+    waarop je de app opent: open het hostscherm en de tv dus via je eigen domein,
+    niet via localhost of een intern IP-adres.
 
 Nieuw in V1.2 (betrouwbaarheid):
   - Ongedaan maken: de host kan de laatste stap terugdraaien (nieuw nummer,

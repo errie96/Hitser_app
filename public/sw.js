@@ -2,12 +2,13 @@
 // Doel: installeerbaar maken en de app-schil snel laden.
 // Het spel zelf heeft altijd internet nodig (Socket.IO, iTunes, Spotify), dus die
 // verzoeken laten we ongemoeid.
-const CACHE = 'hitster-shell-v3';
+const CACHE = 'hitster-shell-v4';
 const SHELL = [
   '/',
   '/manifest.json',
   '/board.js',
   '/board.css',
+  '/qr.js',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/apple-touch-icon.png',

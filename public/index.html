@@ -18,6 +18,7 @@
   <script src="/socket.io/socket.io.js"></script>
   <link rel="stylesheet" href="/board.css">
   <script src="/board.js"></script>
+  <script src="/qr.js"></script>
   <style>
     :root {
       --bg: #050508;
@@ -543,6 +544,20 @@
     .hidden { display: none !important; }
 
     /* ===== V1.2: wachtlijst, bevestiging, grotere bediening op telefoons ===== */
+    .pin-qr-row { display: flex; align-items: center; justify-content: center; gap: 18px; flex-wrap: wrap; }
+    .qr-box { background: #fff; border-radius: 12px; padding: 6px; line-height: 0; box-shadow: 0 0 18px rgba(34, 211, 238, 0.35); }
+    .qr-box svg { display: block; width: 100%; height: 100%; }
+    #host-lobby-qr { width: 140px; height: 140px; }
+    .qr-box.big { width: min(70vw, 340px); height: min(70vw, 340px); margin: 0 auto; }
+    .pin-pill[role=button] { cursor: pointer; }
+    .pin-qr-ico { margin-left: 4px; font-size: 1rem; color: var(--accent-cyan); }
+    .qr-overlay { position: fixed; inset: 0; z-index: 120; background: rgba(5, 5, 8, 0.82); display: grid; place-items: center; padding: 16px; }
+    .qr-overlay-card { background: var(--card-bg, #11111b); border: 1px solid rgba(34, 211, 238, 0.5); border-radius: 22px; padding: 20px; width: min(92vw, 420px); display: flex; flex-direction: column; gap: 12px; text-align: center; }
+    .qr-overlay-card h3 { font-size: 1.4rem; }
+    .qr-overlay-pin { font-weight: 700; color: var(--text-dim); }
+    .qr-overlay-pin strong { color: var(--accent-cyan); font-size: 1.6rem; letter-spacing: 4px; margin-left: 6px; }
+    .qr-overlay-url { font-size: 0.8rem; color: var(--text-dim); word-break: break-all; }
+    @media (min-width: 1000px) { #view-host-lobby #host-lobby-qr { width: 170px; height: 170px; } }
     .pin-pill {
       display: inline-flex; align-items: baseline; gap: 6px; padding: 5px 12px; border-radius: 20px;
       background: rgba(34, 211, 238, 0.12); border: 1px solid rgba(34, 211, 238, 0.55);
@@ -700,6 +715,16 @@
   <div id="conn-bar" class="conn-bar hidden">Verbinding weg, opnieuw verbinden…</div>
   <!-- Meldingen (zonder geluid): ander nummer, spieken -->
   <div id="toasts" class="toasts" aria-live="polite"></div>
+  <!-- Grote QR-code om mee te doen (tik op de kamercode tijdens het spel) -->
+  <div id="qr-overlay" class="qr-overlay hidden" onclick="hideJoinQr()">
+    <div class="qr-overlay-card" onclick="event.stopPropagation()">
+      <h3>Doe mee</h3>
+      <div id="qr-overlay-code" class="qr-box big"></div>
+      <div class="qr-overlay-pin">Kamercode <strong id="qr-overlay-pin">----</strong></div>
+      <div id="qr-overlay-url" class="qr-overlay-url"></div>
+      <button class="btn btn-secondary small-btn" onclick="hideJoinQr()">Sluiten</button>
+    </div>
+  </div>
 
   <header>
     <h1 class="logo" aria-label="Hitster"><span>H</span><span>I</span><span>T</span><span>S</span><span>T</span><span>E</span><span>R</span></h1>
@@ -741,8 +766,11 @@
   <div id="view-host-lobby" class="card hidden">
    <div class="lobby-top">
     <div class="badge">Lobby Beheer</div>
-    <p style="color: var(--text-dim); font-size: 0.85rem;">Ga naar <strong id="host-join-url" style="color:#fff"></strong> en vul deze kamercode in:</p>
-    <div id="host-pin-display" class="pin-display">----</div>
+    <p style="color: var(--text-dim); font-size: 0.85rem;">Scan de QR-code, of ga naar <strong id="host-join-url" style="color:#fff"></strong> en vul deze kamercode in:</p>
+    <div class="pin-qr-row">
+      <div id="host-pin-display" class="pin-display">----</div>
+      <div id="host-lobby-qr" class="qr-box" title="Scan om mee te doen"></div>
+    </div>
    </div>
    <div class="lobby-settings">
 
@@ -871,7 +899,7 @@
   <!-- 5. HOST SPEL SCHERM -->
   <div id="view-host-game" class="card hidden">
     <div style="display: flex; justify-content: space-between; align-items: center;">
-      <span class="pin-pill" title="Spelers die wegvallen of later komen, kunnen hiermee (weer) meedoen">🔑 Kamercode <strong id="host-game-pin">----</strong><span id="host-game-url" class="pin-url"></span><span id="host-tv-dot" class="tv-dot" title="Tv-scherm verbonden"></span></span>
+      <span class="pin-pill" role="button" tabindex="0" onclick="showJoinQr()" title="Tik voor de QR-code: spelers die wegvallen of later komen, kunnen hiermee (weer) meedoen">🔑 Kamercode <strong id="host-game-pin">----</strong><span id="host-game-url" class="pin-url"></span><span id="host-tv-dot" class="tv-dot" title="Tv-scherm verbonden"></span><span class="pin-qr-ico" aria-hidden="true">▦</span></span>
       <span id="host-submitted-status" style="font-size: 0.85rem; color: var(--accent-gold); font-weight: bold;"></span>
     </div>
 
@@ -1231,6 +1259,25 @@
     // =====================================================================
     // HOST
     // =====================================================================
+    // ---------- QR-code om mee te doen ----------
+    // De link opent de app met de kamercode al ingevuld (alleen nog je naam typen)
+    const joinUrl = (pin) => window.location.origin + '/?pin=' + encodeURIComponent(pin);
+    function drawQr(elId, pin) {
+      const box = $(elId);
+      if (!box || !window.HitsterQR || box.dataset.pin === pin) return;
+      box.dataset.pin = pin;
+      try { box.innerHTML = HitsterQR.svg(joinUrl(pin), { border: 2 }); } catch (e) { box.innerHTML = ''; }
+    }
+    function showJoinQr() {
+      if (!hs) return;
+      drawQr('qr-overlay-code', hs.pin);
+      $('qr-overlay-pin').innerText = hs.pin;
+      $('qr-overlay-url').innerText = joinUrl(hs.pin).replace(/^https?:\/\//, '');
+      $('qr-overlay').classList.remove('hidden');
+    }
+    function hideJoinQr() { $('qr-overlay').classList.add('hidden'); }
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideJoinQr(); });
+
     function startHost() {
       isHost = true;
       socket.emit('create_room');
@@ -1328,6 +1375,7 @@
       const teamMode = s.settings.mode === 'teams';
       $('host-pin-display').innerText = s.pin;
       $('host-join-url').innerText = window.location.host;
+      drawQr('host-lobby-qr', s.pin);
       $('tv-url').innerText = window.location.host + '/tv?pin=' + s.pin;
       const tvs = $('tv-status');
       tvs.innerText = s.tvCount ? '✅ verbonden' : 'niet verbonden';
@@ -2321,9 +2369,17 @@
     // SPELER
     // =====================================================================
     function showPlayerJoin() { showView('view-player-join'); }
+    // Via de QR-code binnengekomen (?pin=1234): meteen naar aanmelden, code al ingevuld
     (function prefillPin() {
-      const p = new URLSearchParams(window.location.search).get('pin');
-      if (p) $('room-pin').value = p.replace(/\D/g, '').slice(0, 4);
+      const p = (new URLSearchParams(window.location.search).get('pin') || '').replace(/\D/g, '').slice(0, 4);
+      if (p.length !== 4 || IS_AUTH_REDIRECT) return;
+      $('room-pin').value = p;
+      const sess = loadSession();
+      if (sess && sess.pin === p) return;           // al in dit spel: gewoon herstellen
+      if (sess && sess.role !== 'host') clearSession(); // oud spel van een andere avond
+      if (sess && sess.role === 'host') return;      // host scant per ongeluk: niets veranderen
+      showView('view-player-join');
+      setTimeout(() => $('player-name').focus(), 150);
     })();
 
     let lastJoin = null;

@@ -60,9 +60,15 @@
     .lobby-how { font-size: 1.6rem; color: var(--text-dim); font-weight: 600; }
     .lobby-how strong { color: #fff; }
     .big-pin {
-      font-size: 9rem; font-weight: 900; letter-spacing: 0.25em; line-height: 1; padding-left: 0.25em;
+      font-size: 7.5rem; font-weight: 900; letter-spacing: 0.22em; line-height: 1;
       color: var(--accent-cyan); text-shadow: 0 0 0.35em rgba(34, 211, 238, 0.65);
     }
+    .lobby-join { display: flex; align-items: center; justify-content: center; gap: 4vw; }
+    .lobby-join-txt { display: flex; flex-direction: column; align-items: flex-start; gap: 1vh; text-align: left; }
+    .lobby-how.small { font-size: 1.25rem; }
+    .qr { background: #fff; border-radius: 1.2rem; padding: 0.8rem; line-height: 0; width: min(32vh, 22rem); height: min(32vh, 22rem); box-shadow: 0 0 2.5rem rgba(34, 211, 238, 0.45); }
+    .qr svg { display: block; width: 100%; height: 100%; }
+    .qr.small { width: 6.2rem; height: 6.2rem; padding: 0.35rem; border-radius: 0.6rem; box-shadow: none; }
     .lobby-groups { display: flex; gap: 2vw; flex-wrap: wrap; justify-content: center; max-width: 90vw; }
     .lobby-group { --tc: #8b5cf6; border: 2px solid var(--tc); border-radius: 1rem; padding: 1rem 1.4rem; min-width: 22vw; background: rgba(255,255,255,0.03); }
     .lobby-group h3 { color: var(--tc); font-size: 1.4rem; margin-bottom: 0.6rem; }
@@ -78,8 +84,9 @@
     .topbar .logo { font-size: 2.2rem; }
     #tv-head .hb-head-title { font-size: 2.1rem; }
     #tv-head .hb-head-sub { font-size: 1.15rem; }
+    .pin-pill-txt { display: flex; flex-direction: column; align-items: flex-end; gap: 0.1rem; }
     .pin-pill {
-      display: flex; flex-direction: column; align-items: flex-end; gap: 0.1rem; padding: 0.5rem 1rem; border-radius: 1rem;
+      display: flex; flex-direction: row; align-items: center; gap: 0.8rem; padding: 0.5rem 1rem 0.5rem 0.5rem; border-radius: 1rem;
       background: rgba(34, 211, 238, 0.1); border: 1px solid rgba(34, 211, 238, 0.5); color: #bdf6ff; font-weight: 700; font-size: 0.85rem;
     }
     .pin-pill strong { color: var(--accent-cyan); font-size: 1.7rem; font-weight: 900; letter-spacing: 0.15em; line-height: 1; text-shadow: 0 0 0.5em rgba(34, 211, 238, 0.6); }
@@ -132,8 +139,14 @@
   <!-- Wachtruimte -->
   <section id="s-lobby" class="screen hidden">
     <h1 class="logo" aria-label="Hitster"><span>H</span><span>I</span><span>T</span><span>S</span><span>T</span><span>E</span><span>R</span></h1>
-    <div class="lobby-how">Ga op je telefoon naar <strong class="host-url"></strong> en vul deze kamercode in:</div>
-    <div class="big-pin" id="lobby-pin">----</div>
+    <div class="lobby-join">
+      <div id="lobby-qr" class="qr"></div>
+      <div class="lobby-join-txt">
+        <div class="lobby-how">📷 Scan de QR-code met je telefoon</div>
+        <div class="lobby-how small">of ga naar <strong class="host-url"></strong> en vul in:</div>
+        <div class="big-pin" id="lobby-pin">----</div>
+      </div>
+    </div>
     <div id="lobby-groups" class="lobby-groups"></div>
     <div class="lobby-wait" id="lobby-wait">Wachten tot de host het spel start…</div>
   </section>
@@ -143,7 +156,10 @@
     <div class="topbar">
       <div class="logo" aria-label="Hitster"><span>H</span><span>I</span><span>T</span><span>S</span><span>T</span><span>E</span><span>R</span></div>
       <div id="tv-head" class="hb-head"></div>
-      <div class="pin-pill">🔑 Kamercode <strong id="game-pin">----</strong><span class="url host-url"></span></div>
+      <div class="pin-pill">
+        <div id="game-qr" class="qr small"></div>
+        <div class="pin-pill-txt">🔑 Kamercode <strong id="game-pin">----</strong><span class="url host-url"></span></div>
+      </div>
     </div>
     <div id="tv-board" class="hb-board"></div>
     <div id="tv-status" class="statusline"></div>
@@ -154,6 +170,7 @@
   <div id="conn" class="conn hidden">Verbinding weg, opnieuw verbinden…</div>
 
   <script src="/board.js"></script>
+  <script src="/qr.js"></script>
   <script>
     const $ = (id) => document.getElementById(id);
     const socket = io({ transports: ['websocket', 'polling'] });
@@ -203,11 +220,20 @@
       if (s.state === 'LOBBY') renderLobby(s); else renderGame(s);
     });
 
+    // QR-code: opent de app met de kamercode al ingevuld
+    function drawQr(id, pin) {
+      const box = $(id);
+      if (!box || !window.HitsterQR || box.dataset.pin === pin) return;
+      box.dataset.pin = pin;
+      try { box.innerHTML = HitsterQR.svg(location.origin + '/?pin=' + encodeURIComponent(pin), { border: 2 }); } catch (e) { box.innerHTML = ''; }
+    }
+
     function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
 
     function renderLobby(s) {
       show('s-lobby');
       $('lobby-pin').textContent = s.pin;
+      drawQr('lobby-qr', s.pin);
       const box = $('lobby-groups');
       const groups = s.settings.mode === 'teams' && s.teams
         ? s.teams.map(t => ({ name: `${t.name} (${t.members.length})`, color: t.color, people: t.members }))
@@ -237,6 +263,7 @@
     function renderGame(s) {
       show('s-game');
       $('game-pin').textContent = s.pin;
+      drawQr('game-qr', s.pin);
       HitsterBoard.renderHead($('tv-head'), s);
       HitsterBoard.render($('tv-board'), s.board, { height: boardHeight, max: window.innerHeight * 0.24, nameMax: window.innerWidth * 0.16 });
 
